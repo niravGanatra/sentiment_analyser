@@ -20,6 +20,8 @@ import {
 } from '@mui/material';
 import { createTheme, ThemeProvider, styled } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import DownloadIcon from '@mui/icons-material/Download';
+
 // import { debounce } from 'lodash';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
@@ -114,7 +116,7 @@ const AnimatedCard = styled(Card)(({ theme }) => ({
 }));
 
 const NewsSentimentPage = () => {
-  
+
   // theme / dark mode
   const storedMode = localStorage.getItem('news-sentiment-theme') || 'light';
   const [mode, setMode] = useState(storedMode);
@@ -249,6 +251,52 @@ const NewsSentimentPage = () => {
     setQuery(term);
     rawSearch(term);
   };
+  // helper to quote CSV cells
+  const q = (str) =>
+    `"${String(str || '').replace(/"/g, '""')}"`;
+
+  const handleDownload = () => {
+    if (!results.length) return;
+
+    // 1) Build header row
+    const header = ['Title', 'Published At', 'Sentiment', 'Polarity', 'Location', 'URL'];
+    const rows = [header.map(q).join(',')];
+
+    // 2) Add each result
+    results.forEach((r) => {
+      const label = r.sentiment_polarity > 0.05
+        ? 'Positive'
+        : r.sentiment_polarity < -0.05
+          ? 'Negative'
+          : 'Neutral';
+
+      rows.push(
+        [
+          r.title,
+          new Date(r.published_at).toLocaleString(),
+          label,
+          r.sentiment_polarity.toFixed(3),
+          (r.sentiment_subjectivity ?? '').toFixed?.(3) || '',
+          r.location || '',
+          r.link || r.url || '',
+        ]
+          .map(q)
+          .join(',')
+      );
+    });
+
+    // 3) Build CSV blob & download
+    const blob = new Blob([rows.join('\r\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `news_sentiment_${Date.now()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
 
   return (
     <ThemeProvider theme={theme}>
@@ -379,6 +427,18 @@ const NewsSentimentPage = () => {
                 <Button size="small" variant={sortKey === 'strength' ? 'contained' : 'outlined'} onClick={() => setSortKey('strength')}>
                   Strength
                 </Button>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={handleDownload}
+                    disabled={results.length === 0}
+                    startIcon={<DownloadIcon />}
+                  >
+                    Download Report
+                  </Button>
+                </Box>
+
               </Box>
             </Box>
 
@@ -399,7 +459,7 @@ const NewsSentimentPage = () => {
                   overflow: 'hidden',
                 }}
               >
-                <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                {/* <Box sx={{ display: 'flex', flexDirection: 'column' }}>
                   {recentSearches
                     .filter((r) => r.toLowerCase().includes(query.toLowerCase()))
                     .slice(0, 5)
@@ -423,12 +483,12 @@ const NewsSentimentPage = () => {
                         </Typography>
                       </Box>
                     ))}
-                </Box>
+                </Box> */}
               </Paper>
             )}
           </Box>
 
-          {/* distribution summary */}
+          {/* distribution summary
           <Box sx={{ mb: 3 }}>
             <Grid container spacing={2}>
               {['positive', 'neutral', 'negative'].map((key) => {
@@ -464,6 +524,75 @@ const NewsSentimentPage = () => {
                           {key}
                         </Typography>
                         <Typography variant="h6" sx={{ fontWeight: 700, mt: 0.5 }}>
+                          {count} ({percent}%)
+                        </Typography>
+                      </Box>
+                      <Box sx={{ width: 140 }}>
+                        <LinearProgress
+                          variant="determinate"
+                          value={parseFloat(percent)}
+                          sx={{ height: 10, borderRadius: 3 }}
+                          color={color}
+                        />
+                      </Box>
+                    </Paper>
+                  </Grid>
+                );
+              })}
+            </Grid>
+          </Box> */}
+          {/* distribution summary */}
+          <Box sx={{ mb: 3 }}>
+            <Grid container spacing={2}>
+              {['positive', 'neutral', 'negative'].map((key) => {
+                // count over *all* results, not only the paged slice
+                const count = results.reduce((acc, r) => {
+                  const p = r.sentiment_polarity ?? 0;
+                  if (
+                    (key === 'positive' && p > 0.05) ||
+                    (key === 'negative' && p < -0.05) ||
+                    (key === 'neutral' && p >= -0.05 && p <= 0.05)
+                  ) {
+                    return acc + 1;
+                  }
+                  return acc;
+                }, 0);
+
+                // total articles is results.length
+                const total = results.length || 1;
+                const percent = ((count / total) * 100).toFixed(1);
+
+                // pick color
+                const color = key === 'positive'
+                  ? 'success'
+                  : key === 'negative'
+                    ? 'error'
+                    : 'warning';
+
+                return (
+                  <Grid item xs={12} md={4} key={key}>
+                    <Paper
+                      elevation={3}
+                      sx={{
+                        p: 2,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 2,
+                        borderRadius: 2,
+                      }}
+                    >
+                      <Box sx={{ flexGrow: 1 }}>
+                        <Typography
+                          variant="subtitle2"
+                          color="text.secondary"
+                          sx={{ textTransform: 'uppercase' }}
+                        >
+                          {key}
+                        </Typography>
+                        <Typography
+                          variant="h6"
+                          sx={{ fontWeight: 700, mt: 0.5 }}
+                        >
                           {count} ({percent}%)
                         </Typography>
                       </Box>
@@ -684,6 +813,7 @@ const NewsSentimentPage = () => {
               </Button>
             </Box>
           )}
+
         </Box>
       </Box>
     </ThemeProvider>

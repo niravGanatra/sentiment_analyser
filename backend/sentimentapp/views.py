@@ -22,7 +22,7 @@ import requests
 from datetime import date, datetime, timedelta
 from serpapi import GoogleSearch
 
-
+import json
 
 
 from .models import NewsItem
@@ -109,34 +109,50 @@ def fetch_serper_news(query: str) -> List[Dict[str, Any]]:
     # api_key = getattr(settings, 'SERPER_API_KEY', '')
     # if not api_key:
         # return []
-    url = "https://www.searchapi.io/api/v1/search"
+    # url = "https://serpapi.com/search.json?engine=google_news&q=pizza&gl=us&hl=en"
 
     # headers = {
     #     'X-API-KEY': api_key,
     #     'Content-Type': 'application/json',
     # }
-    # payload = {'q': query}
-    params = {
-        "engine": "google_news",
-        "q": query,
-        "location": "New Delhi,India",
-        "api_key": "Uz8jKEySxcQqDfJRWqJwCJ2A"
-        }
-    print(params)
+    params_test = {
+    "engine": "google_news",
+    "q": query,
+    "gl": "us",
+    "hl": "en",
+    "api_key": "f7ad87544ebb207c5d91bb0698a3a5c3bf0467d2b7aeb9a084cdc3cc59e3b06d"
+    }
+
+    search = GoogleSearch(params_test)
+    results = search.get_dict()
+    news_results = results["news_results"]
+    print(type(news_results))
+    # params = {
+    #     "engine":   "google_news",
+    #     "q":        query,
+    #     "location": "New York,United States",
+    #     "api_key":  "f7ad87544ebb207c5d91bb0698a3a5c3bf0467d2b7aeb9a084cdc3cc59e3b06d",
+    # }
+    # print(params)
     try:
-        resp = requests.get(url, params=params)
-        if resp.status_code != 200:
-            return []
-        data = resp.json()
+        # resp = requests.get(url, params=params)
+        # if resp.status_code != 200:
+            # return []
+        # data = resp.json()
+        # print(news_results[0])
+        data= news_results[:50]
         # Extract the fields as a list of dictionaries
         results = [
             {
-        "title": item.get("title"),
-        "description": item.get("snippet"),
-        "link": item.get("link"),
-        "date": item.get("date")
-        }
-        for item in data.get("organic_results", [])
+                "title":       item.get("title", ""),
+                # grab snippet if present, otherwise fall back to the publisher name
+                "description": item.get("snippet")
+                                or item.get("source", {}).get("name", "")
+                                or "",
+                "link":        item.get("link", ""),
+                "date":        item.get("date", ""),
+            }
+            for item in data
         ]
 
         return results
@@ -276,7 +292,7 @@ class DashboardAPIView(APIView):
         # --- 1) Fetch latest 20 Google News results via SerpAPI ---
         print("DashboardAPIView called")
         results = fetch_serper_news("India news")
-        print(results[0])
+        # print(results[0])
 
         articles=[]
 
