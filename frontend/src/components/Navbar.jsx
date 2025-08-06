@@ -160,29 +160,6 @@ export default function Navbar({ onSearch, onToggleTheme, mode }) {
             ))}
           </Box>
 
-          {/* <Box sx={{ flexGrow: 1, minWidth: 160, maxWidth: 450 }}>
-            <SearchForm onSubmit={submitSearch}>
-              <SearchIcon fontSize="small" sx={{ color: 'rgba(255,255,255,0.7)' }} />
-              <StyledInput
-                placeholder="Search keyword..."
-                inputProps={{ 'aria-label': 'search' }}
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') submitSearch(e);
-                }}
-              />
-              <Button
-                variant="contained"
-                size="small"
-                type="submit"
-                disabled={!searchText.trim()}
-                sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
-              >
-                Search
-              </Button>
-            </SearchForm>
-          </Box> */}
 
           <Box sx={{ flexGrow: 0.3 }} />
 
@@ -202,24 +179,7 @@ export default function Navbar({ onSearch, onToggleTheme, mode }) {
             <MenuItem onClick={handleNotifClose}>3 articles updated</MenuItem>
           </Menu>
 
-          <Box>
-            <Tooltip title="Account">
-              <IconButton onClick={handleUserOpen} size="small" sx={{ color: '#fff', ml: 1 }}>
-                <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main' }}>N</Avatar>
-              </IconButton>
-            </Tooltip>
-            <Menu
-              anchorEl={anchorElUser}
-              open={Boolean(anchorElUser)}
-              onClose={handleUserClose}
-              PaperProps={{ sx: { minWidth: 160 } }}
-            >
-              <MenuItem onClick={handleUserClose}>Profile</MenuItem>
-              <MenuItem onClick={handleUserClose}>Settings</MenuItem>
-              <Divider sx={{ my: 0.5 }} />
-              <MenuItem onClick={handleUserClose}>Logout</MenuItem>
-            </Menu>
-          </Box>
+
 
           <Box sx={{ display: { xs: 'inline-flex', md: 'none' }, ml: 1 }}>
             <IconButton size="small" sx={{ color: '#fff' }}>
